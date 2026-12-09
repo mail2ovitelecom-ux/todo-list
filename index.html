@@ -1,0 +1,1184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Team Todo Board</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --page: #f5f6f8;
+        --card: #ffffff;
+        --card-2: #f8f9fb;
+        --ink: #323338;
+        --ink-2: #676879;
+        --ink-3: #9699a6;
+        --line: #e6e9ef;
+        --line-strong: #d0d4e4;
+        --accent: #6161ff;
+        --accent-dark: #4b4bd8;
+        --hover: #f0f1f5;
+        --danger: #e2445c;
+        --shadow: 0 8px 28px rgba(20, 22, 60, 0.14);
+        --shadow-sm: 0 1px 3px rgba(20, 22, 60, 0.08);
+        --input-bg: #ffffff;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page: #191b21;
+          --card: #24262e;
+          --card-2: #2b2e38;
+          --ink: #eceef4;
+          --ink-2: #b6bac7;
+          --ink-3: #84889a;
+          --line: #383b47;
+          --line-strong: #4a4e5e;
+          --hover: #2f323d;
+          --shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+          --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+          --input-bg: #2b2e38;
+          color-scheme: dark;
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        background: var(--page);
+        color: var(--ink);
+        font-size: 15px;
+        line-height: 1.45;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        -webkit-font-smoothing: antialiased;
+      }
+      button, select, input, textarea { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      button, select, input:not([type="checkbox"]) { min-height: 2.25rem; }
+
+      /* ---------- Toolbar ---------- */
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: var(--card);
+        border-bottom: 1px solid var(--line);
+        box-shadow: var(--shadow-sm);
+      }
+      .toolbar-inner {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 12px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+      .board-title {
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        margin-right: 2px;
+        white-space: nowrap;
+      }
+      .board-summary {
+        color: var(--ink-2);
+        font-size: 13px;
+        white-space: nowrap;
+        margin-right: auto;
+      }
+      .search-wrap {
+        position: relative;
+        flex: 1 1 180px;
+        max-width: 300px;
+      }
+      .search-wrap svg {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 16px;
+        height: 16px;
+        color: var(--ink-3);
+        pointer-events: none;
+      }
+      .search-wrap input {
+        width: 100%;
+        padding: 7px 10px 7px 32px;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        background: var(--input-bg);
+        outline: none;
+      }
+      .search-wrap input:focus, select:focus, input:focus, textarea:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(97, 97, 255, 0.18);
+        outline: none;
+      }
+      select {
+        padding: 6px 8px;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        background: var(--input-bg);
+      }
+      .toolbar-inner select { max-width: 170px; }
+      .btn {
+        border: 1px solid var(--line-strong);
+        background: var(--card);
+        border-radius: 8px;
+        padding: 6px 14px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        white-space: nowrap;
+      }
+      .btn:hover { background: var(--hover); }
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .btn.primary:hover { background: var(--accent-dark); }
+      .btn.danger-ghost { color: var(--danger); border-color: var(--line-strong); }
+      .btn.danger-ghost:hover { background: rgba(226, 68, 92, 0.08); }
+      .btn.small { padding: 4px 10px; min-height: 2rem; font-size: 13.5px; }
+
+      /* ---------- Team panel ---------- */
+      .team-panel {
+        max-width: 1180px;
+        margin: 14px auto 0;
+        padding: 0 16px;
+      }
+      .team-card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 16px;
+        box-shadow: var(--shadow-sm);
+      }
+      .team-card h2 { font-size: 15px; margin: 0 0 4px; }
+      .team-card p.hint { margin: 0 0 12px; color: var(--ink-2); font-size: 13px; }
+      .member-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 0;
+        border-top: 1px solid var(--line);
+      }
+      .member-row:first-of-type { border-top: none; }
+      .member-row input.member-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background: transparent;
+        padding: 5px 8px;
+        font-weight: 600;
+      }
+      .member-row input.member-name:hover { border-color: var(--line-strong); }
+      .member-row input.member-name:focus { background: var(--input-bg); }
+      .member-tasks { color: var(--ink-3); font-size: 12.5px; white-space: nowrap; }
+      .icon-btn {
+        border: none;
+        background: transparent;
+        border-radius: 7px;
+        width: 36px;
+        height: 36px;
+        min-height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--ink-2);
+        flex: none;
+      }
+      .icon-btn:hover { background: var(--hover); color: var(--ink); }
+      .icon-btn.danger:hover { background: rgba(226, 68, 92, 0.1); color: var(--danger); }
+      .icon-btn svg { width: 17px; height: 17px; }
+      .add-member {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px dashed var(--line-strong);
+      }
+      .add-member input {
+        flex: 1 1 160px;
+        padding: 7px 10px;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        background: var(--input-bg);
+      }
+      .swatches { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      .swatch {
+        width: 26px;
+        height: 26px;
+        min-height: 26px;
+        border-radius: 50%;
+        border: 2px solid transparent;
+        padding: 0;
+        flex: none;
+      }
+      .swatch.selected { border-color: var(--ink); box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink-3); }
+
+      /* ---------- Board / groups ---------- */
+      .board {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 18px 16px 40px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+      .group {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: var(--shadow-sm);
+        overflow: hidden;
+      }
+      .group-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px 10px 8px;
+        border-bottom: 1px solid var(--line);
+        flex-wrap: wrap;
+      }
+      .group-color-dot {
+        width: 18px;
+        height: 18px;
+        min-height: 18px;
+        border-radius: 5px;
+        border: none;
+        padding: 0;
+        flex: none;
+      }
+      .group-name {
+        font-size: 17px;
+        font-weight: 700;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background: transparent;
+        padding: 4px 8px;
+        min-width: 0;
+        flex: 0 1 320px;
+      }
+      .group-name:hover { border-color: var(--line-strong); }
+      .group-name:focus { background: var(--input-bg); }
+      .group-meta { color: var(--ink-2); font-size: 13px; white-space: nowrap; }
+      .group-head .spacer { flex: 1; }
+      .progress-wrap { display: flex; align-items: center; gap: 8px; min-width: 150px; }
+      .progress-track {
+        flex: 1;
+        height: 8px;
+        border-radius: 99px;
+        background: var(--hover);
+        overflow: hidden;
+        min-width: 70px;
+      }
+      .progress-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+      .progress-label { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+      .col-head, .task-row {
+        display: grid;
+        grid-template-columns: minmax(200px, 1fr) 148px 104px 168px 158px 40px;
+        align-items: center;
+        gap: 0;
+      }
+      .col-head {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ink-3);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        border-bottom: 1px solid var(--line);
+        background: var(--card-2);
+      }
+      .col-head > div { padding: 7px 10px; text-align: center; }
+      .col-head > div:first-child { text-align: left; padding-left: 16px; }
+      .task-row { border-bottom: 1px solid var(--line); }
+      .task-row:last-of-type { border-bottom: none; }
+      .task-row:hover { background: var(--card-2); }
+      .task-row > .cell { padding: 7px 8px; min-width: 0; }
+      .cell-title { display: flex; align-items: center; gap: 8px; padding-left: 16px !important; }
+      .task-check {
+        width: 20px;
+        height: 20px;
+        min-height: 20px;
+        border-radius: 50%;
+        border: 2px solid var(--line-strong);
+        background: transparent;
+        padding: 0;
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+      }
+      .task-check svg { width: 11px; height: 11px; opacity: 0; }
+      .task-check.done { background: #00c875; border-color: #00c875; }
+      .task-check.done svg { opacity: 1; }
+      .task-title-btn {
+        border: none;
+        background: none;
+        padding: 4px 2px;
+        text-align: left;
+        font-weight: 600;
+        min-height: 36px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        flex: 1;
+        min-width: 0;
+      }
+      .task-title-btn:hover { color: var(--accent); }
+      .task-row.is-done .task-title-btn { color: var(--ink-3); text-decoration: line-through; }
+      .note-dot { color: var(--ink-3); flex: none; display: inline-flex; }
+      .note-dot svg { width: 15px; height: 15px; }
+
+      .pill {
+        width: 100%;
+        border: none;
+        border-radius: 6px;
+        padding: 6px 6px;
+        font-weight: 600;
+        font-size: 13.5px;
+        text-align: center;
+        min-height: 34px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .pill:hover { filter: brightness(0.96); }
+      .assignee-btn {
+        width: 100%;
+        border: none;
+        background: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 6px;
+        border-radius: 7px;
+        min-height: 36px;
+        text-align: left;
+      }
+      .assignee-btn:hover { background: var(--hover); }
+      .assignee-btn .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+      .assignee-btn .who.none { color: var(--ink-3); font-weight: 400; }
+      .avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        color: #fff;
+        font-size: 11.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        letter-spacing: 0.02em;
+      }
+      .avatar.grey { background: #c4c4c4; color: #55585f; }
+      .avatar.lg { width: 34px; height: 34px; font-size: 13px; }
+      .due-input {
+        width: 100%;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background: transparent;
+        padding: 5px 6px;
+        font-size: 13.5px;
+      }
+      .due-input:hover { border-color: var(--line-strong); }
+      .due-input:focus { background: var(--input-bg); }
+      .due-input.overdue { color: var(--danger); font-weight: 700; }
+      .due-input::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.55; }
+
+      .add-task-row {
+        display: flex;
+        gap: 8px;
+        padding: 10px 12px 12px 16px;
+        align-items: center;
+      }
+      .add-task-row input {
+        flex: 1;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        padding: 7px 10px;
+        min-width: 0;
+      }
+      .add-task-row input:hover { border-color: var(--line-strong); }
+      .add-task-row input:focus { background: var(--input-bg); border-color: var(--accent); }
+      .add-task-row .plus { color: var(--ink-3); font-size: 18px; line-height: 1; flex: none; }
+      .no-match {
+        padding: 14px 16px;
+        color: var(--ink-3);
+        font-size: 13.5px;
+        font-style: italic;
+      }
+      .empty-board {
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--ink-2);
+      }
+      .empty-board h2 { color: var(--ink); margin: 0 0 6px; font-size: 19px; }
+      .empty-board p { margin: 0 0 16px; }
+
+      /* ---------- Dropdown menu ---------- */
+      .menu {
+        position: fixed;
+        z-index: 90;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        box-shadow: var(--shadow);
+        padding: 6px;
+        min-width: 190px;
+        max-width: calc(100vw - 16px);
+      }
+      .menu[hidden] { display: none; }
+      .menu-item {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        width: 100%;
+        border: none;
+        background: none;
+        padding: 8px 10px;
+        border-radius: 7px;
+        text-align: left;
+        font-weight: 500;
+        min-height: 38px;
+      }
+      .menu-item:hover { background: var(--hover); }
+      .menu-item .dot { width: 12px; height: 12px; border-radius: 4px; flex: none; }
+      .menu-item .check { margin-left: auto; color: var(--accent); font-weight: 700; }
+      .menu-swatches { display: grid; grid-template-columns: repeat(6, 30px); gap: 6px; padding: 6px; }
+      .menu-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3); padding: 6px 10px 2px; }
+
+      /* ---------- Modal ---------- */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(23, 24, 40, 0.45);
+        z-index: 100;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 0;
+      }
+      .overlay[hidden] { display: none; }
+      .modal {
+        background: var(--card);
+        width: 100%;
+        max-width: 560px;
+        max-height: 92vh;
+        overflow-y: auto;
+        border-radius: 16px 16px 0 0;
+        padding: 20px 20px calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        box-shadow: var(--shadow);
+      }
+      @media (min-width: 640px) {
+        .overlay { align-items: center; padding: 20px; }
+        .modal { border-radius: 16px; }
+      }
+      .modal-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+      .modal-head h2 { font-size: 18px; margin: 0; flex: 1; }
+      .field { margin-bottom: 14px; }
+      .field label {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--ink-2);
+        margin-bottom: 6px;
+      }
+      .field input[type="text"], .field select, .field textarea, .field input[type="date"] {
+        width: 100%;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        background: var(--input-bg);
+        padding: 8px 10px;
+      }
+      .field textarea { min-height: 110px; resize: vertical; }
+      .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 520px) { .field-row { grid-template-columns: 1fr; } }
+      .quick-dates { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+      .modal-foot {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-top: 18px;
+        flex-wrap: wrap;
+      }
+      .modal-foot .spacer { flex: 1; }
+      .confirm-text { font-size: 15px; margin: 0 0 6px; }
+      .confirm-sub { color: var(--ink-2); font-size: 13.5px; margin: 0; }
+
+      /* ---------- Mobile: stacked cards ---------- */
+      @media (max-width: 720px) {
+        .board-title { font-size: 18px; }
+        .board-summary { display: none; }
+        .search-wrap { max-width: none; flex: 1 1 100%; order: 5; }
+        .col-head { display: none; }
+        .task-row {
+          grid-template-columns: 1fr auto;
+          grid-template-areas:
+            "title title"
+            "status priority"
+            "assignee due"
+            "assignee open";
+          padding: 8px 6px 10px;
+          row-gap: 4px;
+        }
+        .cell-title { grid-area: title; }
+        .cell-status { grid-area: status; }
+        .cell-priority { grid-area: priority; }
+        .cell-assignee { grid-area: assignee; }
+        .cell-due { grid-area: due; }
+        .cell-open { grid-area: open; justify-self: end; }
+        .task-row > .cell { padding: 4px 8px; }
+        .pill { min-height: 38px; }
+        .progress-wrap { min-width: 120px; flex: 1 1 140px; }
+        .group-name { flex: 1 1 140px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .progress-fill { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="toolbar">
+      <div class="toolbar-inner">
+        <span class="board-title">Team Todo</span>
+        <span class="board-summary" id="boardSummary"></span>
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+          <input type="search" id="searchInput" placeholder="Search tasks…" aria-label="Search tasks by title" />
+        </div>
+        <select id="memberFilter" aria-label="Filter by team member"></select>
+        <select id="statusFilter" aria-label="Filter by status">
+          <option value="all">Any status</option>
+          <option value="Not started">Not started</option>
+          <option value="Working on it">Working on it</option>
+          <option value="Stuck">Stuck</option>
+          <option value="Done">Done</option>
+        </select>
+        <button class="btn" id="teamToggle" type="button" aria-expanded="false">Team</button>
+        <button class="btn primary" id="addGroupBtn" type="button">+ New group</button>
+      </div>
+    </header>
+
+    <section class="team-panel" id="teamPanel" hidden>
+      <div class="team-card">
+        <h2>Team members</h2>
+        <p class="hint">Tap a name to rename it. Tap the colour dot to recolour. Removing a member unassigns their tasks.</p>
+        <div id="memberList"></div>
+        <div class="add-member">
+          <input type="text" id="newMemberName" placeholder="New member name" aria-label="New member name" />
+          <div class="swatches" id="newMemberSwatches"></div>
+          <button class="btn primary small" id="addMemberBtn" type="button">Add member</button>
+        </div>
+      </div>
+    </section>
+
+    <main class="board" id="board"></main>
+
+    <div class="menu" id="menu" hidden></div>
+
+    <div class="overlay" id="taskOverlay" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+        <div class="modal-head">
+          <h2 id="taskModalTitle">Task details</h2>
+          <button class="icon-btn" id="taskModalClose" type="button" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="field">
+          <label for="fTitle">Task</label>
+          <input type="text" id="fTitle" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="fStatus">Status</label>
+            <select id="fStatus"></select>
+          </div>
+          <div class="field">
+            <label for="fPriority">Priority</label>
+            <select id="fPriority"></select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="fAssignee">Assignee</label>
+            <select id="fAssignee"></select>
+          </div>
+          <div class="field">
+            <label for="fGroup">Group</label>
+            <select id="fGroup"></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="fDue">Due date</label>
+          <input type="date" id="fDue" />
+          <div class="quick-dates">
+            <button class="btn small" id="dueToday" type="button">Today</button>
+            <button class="btn small" id="dueTomorrow" type="button">Tomorrow</button>
+            <button class="btn small" id="dueClear" type="button">No date</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="fNotes">Notes</label>
+          <textarea id="fNotes" placeholder="Add notes, links, details…"></textarea>
+        </div>
+        <div class="modal-foot">
+          <button class="btn danger-ghost" id="taskDelete" type="button">Delete task</button>
+          <span class="spacer"></span>
+          <button class="btn" id="taskCancel" type="button">Cancel</button>
+          <button class="btn primary" id="taskSave" type="button">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="confirmOverlay" hidden>
+      <div class="modal" role="alertdialog" aria-modal="true" style="max-width:420px">
+        <p class="confirm-text" id="confirmText"></p>
+        <p class="confirm-sub" id="confirmSub"></p>
+        <div class="modal-foot">
+          <span class="spacer"></span>
+          <button class="btn" id="confirmCancel" type="button">Cancel</button>
+          <button class="btn primary" id="confirmOk" type="button" style="background:var(--danger);border-color:var(--danger)">Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+      var LS_KEY = "nexora-todo-board-v1";
+
+      var STATUSES = ["Not started", "Working on it", "Stuck", "Done"];
+      var STATUS_STYLE = {
+        "Not started":  { bg: "#c4c4c4", fg: "#3c4048" },
+        "Working on it": { bg: "#579bfc", fg: "#ffffff" },
+        "Stuck":        { bg: "#fdab3d", fg: "#4a3200" },
+        "Done":         { bg: "#00c875", fg: "#ffffff" }
+      };
+      var PRIORITIES = ["High", "Medium", "Low"];
+      var PRIORITY_STYLE = {
+        "High":   { bg: "#e2445c", fg: "#ffffff" },
+        "Medium": { bg: "#579bfc", fg: "#ffffff" },
+        "Low":    { bg: "#c4c4c4", fg: "#3c4048" }
+      };
+      var PALETTE = ["#6161ff", "#00c875", "#fdab3d", "#e2445c", "#579bfc", "#a25ddc", "#ff642e", "#0086c0", "#9cd326", "#ff158a", "#037f4c", "#333333"];
+
+      var uidSeq = 0;
+      function uid() {
+        uidSeq += 1;
+        return "x" + Date.now().toString(36) + uidSeq.toString(36) + Math.floor(Math.random() * 1e9).toString(36);
+      }
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+      function pad2(n) { return (n < 10 ? "0" : "") + n; }
+      function isoOf(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+      function todayIso() { return isoOf(new Date()); }
+      function offsetIso(days) { var d = new Date(); d.setDate(d.getDate() + days); return isoOf(d); }
+      function isOverdue(t) { return !!t.due && t.status !== "Done" && t.due < todayIso(); }
+      function initials(name) {
+        var parts = String(name || "?").trim().split(/\s+/);
+        var a = parts[0] ? parts[0].charAt(0) : "?";
+        var b = parts.length > 1 ? parts[parts.length - 1].charAt(0) : "";
+        return (a + b).toUpperCase();
+      }
+
+      function seedState() {
+        var mShuvo = { id: uid(), name: "Shuvo", color: "#6161ff" };
+        var mOvi = { id: uid(), name: "Ovi", color: "#00c875" };
+        var mRomeo = { id: uid(), name: "Romeo", color: "#fdab3d" };
+        var mYousuf = { id: uid(), name: "Yousuf", color: "#e2445c" };
+        var g = { id: uid(), name: "Nexora", color: "#6161ff", collapsed: false };
+        var t = {
+          id: uid(), groupId: g.id, title: "Website design",
+          status: "Working on it", priority: "Medium",
+          assigneeId: mOvi.id, due: "", notes: ""
+        };
+        return { groups: [g], members: [mShuvo, mOvi, mRomeo, mYousuf], tasks: [t] };
+      }
+
+      var state;
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(LS_KEY);
+          if (raw) {
+            var d = JSON.parse(raw);
+            if (d && Array.isArray(d.groups) && Array.isArray(d.members) && Array.isArray(d.tasks)) return d;
+          }
+        } catch (e) { /* fall through to seed */ }
+        var s = seedState();
+        try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch (e) {}
+        return s;
+      }
+      function save() {
+        try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+      state = loadState();
+
+      var filters = { q: "", member: "all", status: "all" };
+      var newMemberColor = PALETTE[4];
+
+      function groupById(id) { return state.groups.find(function (g) { return g.id === id; }); }
+      function memberById(id) { return state.members.find(function (m) { return m.id === id; }); }
+      function taskById(id) { return state.tasks.find(function (t) { return t.id === id; }); }
+      function tasksInGroup(gid) { return state.tasks.filter(function (t) { return t.groupId === gid; }); }
+      function taskVisible(t) {
+        if (filters.q && t.title.toLowerCase().indexOf(filters.q.toLowerCase()) === -1) return false;
+        if (filters.status !== "all" && t.status !== filters.status) return false;
+        if (filters.member === "none" && t.assigneeId) return false;
+        if (filters.member !== "all" && filters.member !== "none" && t.assigneeId !== filters.member) return false;
+        return true;
+      }
+      var filtering = function () { return filters.q !== "" || filters.member !== "all" || filters.status !== "all"; };
+
+      /* ---------------- Rendering ---------------- */
+      var boardEl = document.getElementById("board");
+      var summaryEl = document.getElementById("boardSummary");
+
+      var CHEVRON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+      var TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7"/></svg>';
+      var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+      var NOTE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v13H9l-4 3z"/></svg>';
+      var OPEN_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+
+      function avatarHtml(member, lg) {
+        if (!member) return '<span class="avatar grey' + (lg ? " lg" : "") + '">?</span>';
+        return '<span class="avatar' + (lg ? " lg" : "") + '" style="background:' + esc(member.color) + '">' + esc(initials(member.name)) + "</span>";
+      }
+
+      function taskRowHtml(t) {
+        var m = t.assigneeId ? memberById(t.assigneeId) : null;
+        var ss = STATUS_STYLE[t.status] || STATUS_STYLE["Not started"];
+        var ps = PRIORITY_STYLE[t.priority] || PRIORITY_STYLE["Medium"];
+        var overdue = isOverdue(t);
+        var done = t.status === "Done";
+        return '' +
+        '<div class="task-row' + (done ? " is-done" : "") + '" data-task-row="' + t.id + '">' +
+          '<div class="cell cell-title">' +
+            '<button type="button" class="task-check' + (done ? " done" : "") + '" data-action="toggle-done" data-task="' + t.id + '" aria-label="Mark done">' + CHECK + '</button>' +
+            '<button type="button" class="task-title-btn" data-action="open-task" data-task="' + t.id + '">' + esc(t.title) + '</button>' +
+            (t.notes ? '<span class="note-dot" title="Has notes">' + NOTE_ICON + '</span>' : '') +
+          '</div>' +
+          '<div class="cell cell-status"><button type="button" class="pill" data-action="status-menu" data-task="' + t.id + '" style="background:' + ss.bg + ';color:' + ss.fg + '">' + esc(t.status) + '</button></div>' +
+          '<div class="cell cell-priority"><button type="button" class="pill" data-action="priority-menu" data-task="' + t.id + '" style="background:' + ps.bg + ';color:' + ps.fg + '">' + esc(t.priority) + '</button></div>' +
+          '<div class="cell cell-assignee"><button type="button" class="assignee-btn" data-action="assignee-menu" data-task="' + t.id + '">' +
+            avatarHtml(m) + '<span class="who' + (m ? "" : " none") + '">' + (m ? esc(m.name) : "Unassigned") + '</span>' +
+          '</button></div>' +
+          '<div class="cell cell-due"><input type="date" class="due-input' + (overdue ? " overdue" : "") + '" data-due-for="' + t.id + '" value="' + esc(t.due || "") + '" aria-label="Due date" /></div>' +
+          '<div class="cell cell-open"><button type="button" class="icon-btn" data-action="open-task" data-task="' + t.id + '" aria-label="Open task details">' + OPEN_ICON + '</button></div>' +
+        '</div>';
+      }
+
+      function groupHtml(g) {
+        var all = tasksInGroup(g.id);
+        var doneCount = all.filter(function (t) { return t.status === "Done"; }).length;
+        var pct = all.length ? Math.round((doneCount / all.length) * 100) : 0;
+        var visible = all.filter(taskVisible);
+        var body = "";
+        if (!g.collapsed) {
+          body += '<div class="col-head"><div>Task</div><div>Status</div><div>Priority</div><div>Person</div><div>Due date</div><div></div></div>';
+          if (visible.length) {
+            body += visible.map(taskRowHtml).join("");
+          } else {
+            body += '<div class="no-match">' + (all.length ? "No tasks match the current search or filters." : "No tasks yet — add the first one below.") + "</div>";
+          }
+          body += '<div class="add-task-row"><span class="plus">+</span>' +
+            '<input type="text" class="add-task-input" data-group="' + g.id + '" placeholder="Add a task and press Enter" aria-label="Add a task to ' + esc(g.name) + '" />' +
+            '<button type="button" class="btn small" data-action="add-task" data-group="' + g.id + '">Add</button></div>';
+        }
+        return '' +
+        '<section class="group" data-group-section="' + g.id + '">' +
+          '<div class="group-head">' +
+            '<button type="button" class="icon-btn" data-action="toggle-group" data-group="' + g.id + '" aria-label="' + (g.collapsed ? "Expand group" : "Collapse group") + '" style="transform:rotate(' + (g.collapsed ? "-90" : "0") + 'deg)">' + CHEVRON + '</button>' +
+            '<button type="button" class="group-color-dot" data-action="group-color" data-group="' + g.id + '" style="background:' + esc(g.color) + '" aria-label="Change group colour" title="Group colour"></button>' +
+            '<input type="text" class="group-name" data-group-name="' + g.id + '" value="' + esc(g.name) + '" aria-label="Group name" />' +
+            '<span class="group-meta">' + all.length + (all.length === 1 ? " task" : " tasks") + '</span>' +
+            '<span class="spacer"></span>' +
+            '<span class="progress-wrap"><span class="progress-track"><span class="progress-fill" style="display:block;width:' + pct + '%;background:' + esc(g.color) + '"></span></span>' +
+            '<span class="progress-label">' + doneCount + "/" + all.length + " done</span></span>" +
+            '<button type="button" class="icon-btn danger" data-action="delete-group" data-group="' + g.id + '" aria-label="Delete group">' + TRASH + '</button>' +
+          '</div>' + body +
+        '</section>';
+      }
+
+      function renderBoard() {
+        var total = state.tasks.length;
+        var doneTotal = state.tasks.filter(function (t) { return t.status === "Done"; }).length;
+        summaryEl.textContent = total ? doneTotal + " of " + total + " tasks done" : "";
+        if (!state.groups.length) {
+          boardEl.innerHTML = '<div class="empty-board"><h2>No groups yet</h2><p>Create a group to start organising your team\'s work.</p><button type="button" class="btn primary" id="emptyAddGroup">+ New group</button></div>';
+          var b = document.getElementById("emptyAddGroup");
+          if (b) b.addEventListener("click", addGroup);
+          return;
+        }
+        boardEl.innerHTML = state.groups.map(groupHtml).join("");
+      }
+
+      function renderMemberFilter() {
+        var sel = document.getElementById("memberFilter");
+        var cur = filters.member;
+        var html = '<option value="all">Everyone</option><option value="none">Unassigned</option>';
+        state.members.forEach(function (m) { html += '<option value="' + m.id + '">' + esc(m.name) + "</option>"; });
+        sel.innerHTML = html;
+        if (cur === "all" || cur === "none" || memberById(cur)) sel.value = cur;
+        else { sel.value = "all"; filters.member = "all"; }
+      }
+
+      function renderTeam() {
+        var list = document.getElementById("memberList");
+        if (!state.members.length) {
+          list.innerHTML = '<p class="hint" style="margin:6px 0">No team members yet — add the first one below.</p>';
+        } else {
+          list.innerHTML = state.members.map(function (m) {
+            var count = state.tasks.filter(function (t) { return t.assigneeId === m.id; }).length;
+            return '<div class="member-row">' +
+              '<button type="button" class="avatar lg" data-action="member-color" data-member="' + m.id + '" style="background:' + esc(m.color) + ';border:none;cursor:pointer" title="Change colour">' + esc(initials(m.name)) + '</button>' +
+              '<input type="text" class="member-name" data-member-name="' + m.id + '" value="' + esc(m.name) + '" aria-label="Member name" />' +
+              '<span class="member-tasks">' + count + (count === 1 ? " task" : " tasks") + '</span>' +
+              '<button type="button" class="icon-btn danger" data-action="remove-member" data-member="' + m.id + '" aria-label="Remove ' + esc(m.name) + '">' + TRASH + '</button>' +
+            '</div>';
+          }).join("");
+        }
+        var sw = document.getElementById("newMemberSwatches");
+        sw.innerHTML = PALETTE.map(function (c) {
+          return '<button type="button" class="swatch' + (c === newMemberColor ? " selected" : "") + '" data-new-color="' + c + '" style="background:' + c + '" aria-label="Colour ' + c + '"></button>';
+        }).join("");
+      }
+
+      function renderAll() { renderMemberFilter(); renderBoard(); renderTeam(); }
+
+      /* ---------------- Dropdown menu ---------------- */
+      var menuEl = document.getElementById("menu");
+      var menuCleanup = null;
+      function closeMenu() {
+        menuEl.hidden = true;
+        menuEl.innerHTML = "";
+        if (menuCleanup) { menuCleanup(); menuCleanup = null; }
+      }
+      function openMenu(anchor, html) {
+        closeMenu();
+        menuEl.innerHTML = html;
+        menuEl.hidden = false;
+        var r = anchor.getBoundingClientRect();
+        var mw = menuEl.offsetWidth;
+        var left = Math.min(r.left, window.innerWidth - mw - 8);
+        menuEl.style.left = Math.max(8, left) + "px";
+        var below = r.bottom + 6;
+        if (below + menuEl.offsetHeight > window.innerHeight - 8) {
+          menuEl.style.top = Math.max(8, r.top - menuEl.offsetHeight - 6) + "px";
+        } else {
+          menuEl.style.top = below + "px";
+        }
+        var onDoc = function (ev) { if (!menuEl.contains(ev.target)) closeMenu(); };
+        var onKey = function (ev) { if (ev.key === "Escape") closeMenu(); };
+        var onScroll = function () { closeMenu(); };
+        setTimeout(function () {
+          document.addEventListener("pointerdown", onDoc);
+          document.addEventListener("keydown", onKey);
+          window.addEventListener("resize", onScroll);
+          window.addEventListener("scroll", onScroll, true);
+        }, 0);
+        menuCleanup = function () {
+          document.removeEventListener("pointerdown", onDoc);
+          document.removeEventListener("keydown", onKey);
+          window.removeEventListener("resize", onScroll);
+          window.removeEventListener("scroll", onScroll, true);
+        };
+      }
+      function checkMark(on) { return on ? '<span class="check">✓</span>' : ""; }
+
+      function openStatusMenu(anchor, task) {
+        var html = '<div class="menu-label">Status</div>' + STATUSES.map(function (s) {
+          return '<button type="button" class="menu-item" data-menu="status" data-value="' + esc(s) + '"><span class="dot" style="background:' + STATUS_STYLE[s].bg + '"></span>' + esc(s) + checkMark(task.status === s) + "</button>";
+        }).join("");
+        openMenu(anchor, html);
+        menuEl.querySelectorAll("[data-menu='status']").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            task.status = btn.getAttribute("data-value");
+            save(); closeMenu(); renderAll();
+          });
+        });
+      }
+      function openPriorityMenu(anchor, task) {
+        var html = '<div class="menu-label">Priority</div>' + PRIORITIES.map(function (p) {
+          return '<button type="button" class="menu-item" data-menu="priority" data-value="' + esc(p) + '"><span class="dot" style="background:' + PRIORITY_STYLE[p].bg + '"></span>' + esc(p) + checkMark(task.priority === p) + "</button>";
+        }).join("");
+        openMenu(anchor, html);
+        menuEl.querySelectorAll("[data-menu='priority']").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            task.priority = btn.getAttribute("data-value");
+            save(); closeMenu(); renderAll();
+          });
+        });
+      }
+      function openAssigneeMenu(anchor, task) {
+        var html = '<div class="menu-label">Assign to</div>' +
+          '<button type="button" class="menu-item" data-menu="assignee" data-value="">' + avatarHtml(null) + '<span>Unassigned</span>' + checkMark(!task.assigneeId) + "</button>" +
+          state.members.map(function (m) {
+            return '<button type="button" class="menu-item" data-menu="assignee" data-value="' + m.id + '">' + avatarHtml(m) + "<span>" + esc(m.name) + "</span>" + checkMark(task.assigneeId === m.id) + "</button>";
+          }).join("");
+        openMenu(anchor, html);
+        menuEl.querySelectorAll("[data-menu='assignee']").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            task.assigneeId = btn.getAttribute("data-value") || null;
+            save(); closeMenu(); renderAll();
+          });
+        });
+      }
+      function openColorMenu(anchor, current, onPick) {
+        var html = '<div class="menu-label">Colour</div><div class="menu-swatches">' + PALETTE.map(function (c) {
+          return '<button type="button" class="swatch' + (c === current ? " selected" : "") + '" data-menu="color" data-value="' + c + '" style="background:' + c + ';width:30px;height:30px;min-height:30px" aria-label="Colour ' + c + '"></button>';
+        }).join("") + "</div>";
+        openMenu(anchor, html);
+        menuEl.querySelectorAll("[data-menu='color']").forEach(function (btn) {
+          btn.addEventListener("click", function () { onPick(btn.getAttribute("data-value")); closeMenu(); });
+        });
+      }
+
+      /* ---------------- Confirm dialog ---------------- */
+      var confirmOverlay = document.getElementById("confirmOverlay");
+      var confirmCb = null;
+      function askConfirm(text, sub, cb) {
+        document.getElementById("confirmText").textContent = text;
+        document.getElementById("confirmSub").textContent = sub || "";
+        confirmCb = cb;
+        confirmOverlay.hidden = false;
+      }
+      document.getElementById("confirmCancel").addEventListener("click", function () { confirmOverlay.hidden = true; confirmCb = null; });
+      document.getElementById("confirmOk").addEventListener("click", function () {
+        var cb = confirmCb; confirmOverlay.hidden = true; confirmCb = null;
+        if (cb) cb();
+      });
+      confirmOverlay.addEventListener("click", function (ev) { if (ev.target === confirmOverlay) { confirmOverlay.hidden = true; confirmCb = null; } });
+
+      /* ---------------- Task details modal ---------------- */
+      var taskOverlay = document.getElementById("taskOverlay");
+      var editingTaskId = null;
+      var fTitle = document.getElementById("fTitle");
+      var fStatus = document.getElementById("fStatus");
+      var fPriority = document.getElementById("fPriority");
+      var fAssignee = document.getElementById("fAssignee");
+      var fGroup = document.getElementById("fGroup");
+      var fDue = document.getElementById("fDue");
+      var fNotes = document.getElementById("fNotes");
+
+      fStatus.innerHTML = STATUSES.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + "</option>"; }).join("");
+      fPriority.innerHTML = PRIORITIES.map(function (p) { return '<option value="' + esc(p) + '">' + esc(p) + "</option>"; }).join("");
+
+      function openTaskModal(task) {
+        editingTaskId = task.id;
+        fTitle.value = task.title;
+        fStatus.value = task.status;
+        fPriority.value = task.priority;
+        fAssignee.innerHTML = '<option value="">Unassigned</option>' + state.members.map(function (m) {
+          return '<option value="' + m.id + '">' + esc(m.name) + "</option>";
+        }).join("");
+        fAssignee.value = task.assigneeId || "";
+        fGroup.innerHTML = state.groups.map(function (g) {
+          return '<option value="' + g.id + '">' + esc(g.name) + "</option>";
+        }).join("");
+        fGroup.value = task.groupId;
+        fDue.value = task.due || "";
+        fNotes.value = task.notes || "";
+        taskOverlay.hidden = false;
+        setTimeout(function () { fTitle.focus(); fTitle.select(); }, 30);
+      }
+      function closeTaskModal() { taskOverlay.hidden = true; editingTaskId = null; }
+      document.getElementById("taskModalClose").addEventListener("click", closeTaskModal);
+      document.getElementById("taskCancel").addEventListener("click", closeTaskModal);
+      taskOverlay.addEventListener("click", function (ev) { if (ev.target === taskOverlay) closeTaskModal(); });
+      document.getElementById("dueToday").addEventListener("click", function () { fDue.value = todayIso(); });
+      document.getElementById("dueTomorrow").addEventListener("click", function () { fDue.value = offsetIso(1); });
+      document.getElementById("dueClear").addEventListener("click", function () { fDue.value = ""; });
+      document.getElementById("taskSave").addEventListener("click", function () {
+        var t = taskById(editingTaskId);
+        if (!t) { closeTaskModal(); return; }
+        var title = fTitle.value.trim();
+        if (title) t.title = title;
+        t.status = fStatus.value;
+        t.priority = fPriority.value;
+        t.assigneeId = fAssignee.value || null;
+        if (groupById(fGroup.value)) t.groupId = fGroup.value;
+        t.due = fDue.value || "";
+        t.notes = fNotes.value;
+        save(); closeTaskModal(); renderAll();
+      });
+      document.getElementById("taskDelete").addEventListener("click", function () {
+        var t = taskById(editingTaskId);
+        if (!t) return;
+        var id = t.id, title = t.title;
+        closeTaskModal();
+        askConfirm("Delete this task?", "\u201C" + title + "\u201D will be permanently removed.", function () {
+          state.tasks = state.tasks.filter(function (x) { return x.id !== id; });
+          save(); renderAll();
+        });
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape") {
+          if (!confirmOverlay.hidden) { confirmOverlay.hidden = true; confirmCb = null; }
+          else if (!taskOverlay.hidden) closeTaskModal();
+        }
+      });
+
+      /* ---------------- Board actions (delegated) ---------------- */
+      function addTaskFromInput(input) {
+        var title = input.value.trim();
+        if (!title) return;
+        state.tasks.push({
+          id: uid(), groupId: input.getAttribute("data-group"), title: title,
+          status: "Not started", priority: "Medium", assigneeId: null, due: "", notes: ""
+        });
+        save();
+        var gid = input.getAttribute("data-group");
+        renderAll();
+        var next = boardEl.querySelector('.add-task-input[data-group="' + gid + '"]');
+        if (next) next.focus();
+      }
+      function addGroup() {
+        var color = PALETTE[state.groups.length % PALETTE.length];
+        var g = { id: uid(), name: "New group", color: color, collapsed: false };
+        state.groups.push(g);
+        save(); renderAll();
+        var input = boardEl.querySelector('[data-group-name="' + g.id + '"]');
+        if (input) { input.focus(); input.select(); input.scrollIntoView({ block: "center", behavior: "smooth" }); }
+      }
+
+      boardEl.addEventListener("click", function (ev) {
+        var el = ev.target.closest("[data-action]");
+        if (!el) return;
+        var action = el.getAttribute("data-action");
+        var task = el.getAttribute("data-task") ? taskById(el.getAttribute("data-task")) : null;
+        var group = el.getAttribute("data-group") ? groupById(el.getAttribute("data-group")) : null;
+        if (action === "toggle-group" && group) { group.collapsed = !group.collapsed; save(); renderBoard(); }
+        else if (action === "delete-group" && group) {
+          var gid = group.id, gname = group.name, n = tasksInGroup(gid).length;
+          askConfirm("Delete the group \u201C" + gname + "\u201D?",
+            n ? "Its " + n + (n === 1 ? " task" : " tasks") + " will be deleted too." : "This group is empty.",
+            function () {
+              state.groups = state.groups.filter(function (x) { return x.id !== gid; });
+              state.tasks = state.tasks.filter(function (x) { return x.groupId !== gid; });
+              save(); renderAll();
+            });
+        }
+        else if (action === "group-color" && group) {
+          openColorMenu(el, group.color, function (c) { group.color = c; save(); renderBoard(); });
+        }
+        else if (action === "status-menu" && task) openStatusMenu(el, task);
+        else if (action === "priority-menu" && task) openPriorityMenu(el, task);
+        else if (action === "assignee-menu" && task) openAssigneeMenu(el, task);
+        else if (action === "toggle-done" && task) {
+          task.status = task.status === "Done" ? "Not started" : "Done";
+          save(); renderAll();
+        }
+        else if (action === "open-task" && task) openTaskModal(task);
+        else if (action === "add-task") {
+          var input = boardEl.querySelector('.add-task-input[data-group="' + el.getAttribute("data-group") + '"]');
+          if (input) addTaskFromInput(input);
+        }
+      });
+      boardEl.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" && ev.target.classList.contains("add-task-input")) { ev.preventDefault(); addTaskFromInput(ev.target); }
+        if (ev.key === "Enter" && ev.target.classList.contains("group-name")) { ev.preventDefault(); ev.target.blur(); }
+      });
+      boardEl.addEventListener("change", function (ev) {
+        if (ev.target.classList.contains("group-name")) {
+          var g = groupById(ev.target.getAttribute("data-group-name"));
+          var v = ev.target.value.trim();
+          if (g && v) { g.name = v; save(); renderAll(); }
+          else renderBoard();
+        }
+        if (ev.target.classList.contains("due-input")) {
+          var t = taskById(ev.target.getAttribute("data-due-for"));
+          if (t) { t.due = ev.target.value || ""; save(); renderBoard(); }
+        }
+      });
+
+      /* ---------------- Team panel ---------------- */
+      var teamPanel = document.getElementById("teamPanel");
+      var teamToggle = document.getElementById("teamToggle");
+      teamToggle.addEventListener("click", function () {
+        var open = teamPanel.hidden;
+        teamPanel.hidden = !open;
+        teamToggle.setAttribute("aria-expanded", String(open));
+      });
+      document.getElementById("memberList").addEventListener("click", function (ev) {
+        var el = ev.target.closest("[data-action]");
+        if (!el) return;
+        var m = memberById(el.getAttribute("data-member"));
+        if (!m) return;
+        if (el.getAttribute("data-action") === "member-color") {
+          openColorMenu(el, m.color, function (c) { m.color = c; save(); renderAll(); });
+        } else if (el.getAttribute("data-action") === "remove-member") {
+          var mid = m.id, mname = m.name;
+          askConfirm("Remove " + mname + " from the team?", "Their tasks will become unassigned.", function () {
+            state.members = state.members.filter(function (x) { return x.id !== mid; });
+            state.tasks.forEach(function (t) { if (t.assigneeId === mid) t.assigneeId = null; });
+            save(); renderAll();
+          });
+        }
+      });
+      document.getElementById("memberList").addEventListener("change", function (ev) {
+        if (ev.target.classList.contains("member-name")) {
+          var m = memberById(ev.target.getAttribute("data-member-name"));
+          var v = ev.target.value.trim();
+          if (m && v) { m.name = v; save(); renderAll(); }
+          else renderTeam();
+        }
+      });
+      document.getElementById("newMemberSwatches").addEventListener("click", function (ev) {
+        var el = ev.target.closest("[data-new-color]");
+        if (!el) return;
+        newMemberColor = el.getAttribute("data-new-color");
+        renderTeam();
+      });
+      function addMember() {
+        var input = document.getElementById("newMemberName");
+        var name = input.value.trim();
+        if (!name) { input.focus(); return; }
+        state.members.push({ id: uid(), name: name, color: newMemberColor });
+        input.value = "";
+        save(); renderAll();
+        input.focus();
+      }
+      document.getElementById("addMemberBtn").addEventListener("click", addMember);
+      document.getElementById("newMemberName").addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") { ev.preventDefault(); addMember(); }
+      });
+
+      /* ---------------- Toolbar ---------------- */
+      document.getElementById("addGroupBtn").addEventListener("click", addGroup);
+      document.getElementById("searchInput").addEventListener("input", function (ev) {
+        filters.q = ev.target.value;
+        renderBoard();
+      });
+      document.getElementById("memberFilter").addEventListener("change", function (ev) {
+        filters.member = ev.target.value;
+        renderBoard();
+      });
+      document.getElementById("statusFilter").addEventListener("change", function (ev) {
+        filters.status = ev.target.value;
+        renderBoard();
+      });
+
+      renderAll();
+    </script>
+  </body>
+</html>
