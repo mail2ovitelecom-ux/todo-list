@@ -169,6 +169,7 @@
         gap: 10px;
         padding: 7px 0;
         border-top: 1px solid var(--line);
+        flex-wrap: wrap;
       }
       .member-row:first-of-type { border-top: none; }
       .member-row input.member-name {
@@ -226,6 +227,63 @@
         flex: none;
       }
       .swatch.selected { border-color: var(--ink); box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink-3); }
+
+      /* ---------- Notifications ---------- */
+      .notif-panel {
+        max-width: 1180px;
+        margin: 14px auto 0;
+        padding: 0 16px;
+      }
+      .notif-count {
+        background: var(--danger);
+        color: #fff;
+        border-radius: 99px;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 1px 7px;
+      }
+      .notif-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 0;
+        border-top: 1px solid var(--line);
+        flex-wrap: wrap;
+      }
+      .notif-row:first-of-type { border-top: none; }
+      .notif-main { flex: 1 1 220px; min-width: 0; }
+      .notif-title { font-weight: 700; }
+      .notif-meta { color: var(--ink-2); font-size: 12.5px; }
+      .notif-chip {
+        font-size: 12px;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 99px;
+        white-space: nowrap;
+      }
+      .notif-chip.queued { background: #fff4d6; color: #7a5200; }
+      .notif-chip.sent { background: #dcf5e8; color: #037f4c; }
+      .notif-foot {
+        display: flex;
+        justify-content: flex-end;
+        padding-top: 10px;
+        border-top: 1px dashed var(--line-strong);
+        margin-top: 6px;
+      }
+      .mail-badge { color: var(--accent); display: inline-flex; flex: none; }
+      .mail-badge svg { width: 15px; height: 15px; }
+      .member-email {
+        flex: 1 1 200px;
+        min-width: 0;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background: transparent;
+        padding: 5px 8px;
+        font-size: 13.5px;
+      }
+      .member-email:hover { border-color: var(--line-strong); }
+      .member-email:focus { background: var(--input-bg); }
+      .field-error { color: var(--danger); font-size: 13px; margin: 8px 0 0; width: 100%; }
 
       /* ---------- Board / groups ---------- */
       .board {
@@ -573,6 +631,7 @@
           <option value="Done">Done</option>
         </select>
         <button class="btn" id="teamToggle" type="button" aria-expanded="false">Team</button>
+        <button class="btn" id="notifToggle" type="button" aria-expanded="false">Notifications <span class="notif-count" id="notifCount" hidden></span></button>
         <button class="btn primary" id="addGroupBtn" type="button">+ New group</button>
       </div>
     </header>
@@ -580,12 +639,26 @@
     <section class="team-panel" id="teamPanel" hidden>
       <div class="team-card">
         <h2>Team members</h2>
-        <p class="hint">Tap a name to rename it. Tap the colour dot to recolour. Removing a member unassigns their tasks.</p>
+        <p class="hint">Tap a name to rename it. Tap the colour dot to recolour. Add an email address so the member gets notified when a task is assigned to them or its status changes. Removing a member unassigns their tasks.</p>
         <div id="memberList"></div>
+        <p class="field-error" id="memberError" hidden></p>
         <div class="add-member">
           <input type="text" id="newMemberName" placeholder="New member name" aria-label="New member name" />
+          <input type="email" id="newMemberEmail" placeholder="Email (optional)" aria-label="New member email" />
           <div class="swatches" id="newMemberSwatches"></div>
           <button class="btn primary small" id="addMemberBtn" type="button">Add member</button>
+          <p class="field-error" id="addMemberError" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="notif-panel" id="notifPanel" hidden>
+      <div class="team-card">
+        <h2>Email notifications</h2>
+        <p class="hint">When a task is assigned or its status changes, a notification is queued here. This page has no server, so emails open in your own mail app to send — tap “Send email” and your mail app opens with the message ready. Automatic sending works on the board in Muse.</p>
+        <div id="notifList"></div>
+        <div class="notif-foot">
+          <button class="btn small" id="clearNotifsBtn" type="button">Clear all</button>
         </div>
       </div>
     </section>
@@ -663,6 +736,9 @@
     <script>
       "use strict";
       var LS_KEY = "nexora-todo-board-v1";
+      var NOTIF_KEY = "nexora-todo-board-v1-notifications";
+      var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      function validEmail(v) { return v === "" || EMAIL_RE.test(v); }
 
       var STATUSES = ["Not started", "Working on it", "Stuck", "Done"];
       var STATUS_STYLE = {
@@ -702,10 +778,10 @@
       }
 
       function seedState() {
-        var mShuvo = { id: uid(), name: "Shuvo", color: "#6161ff" };
-        var mOvi = { id: uid(), name: "Ovi", color: "#00c875" };
-        var mRomeo = { id: uid(), name: "Romeo", color: "#fdab3d" };
-        var mYousuf = { id: uid(), name: "Yousuf", color: "#e2445c" };
+        var mShuvo = { id: uid(), name: "Shuvo", color: "#6161ff", email: "" };
+        var mOvi = { id: uid(), name: "Ovi", color: "#00c875", email: "" };
+        var mRomeo = { id: uid(), name: "Romeo", color: "#fdab3d", email: "" };
+        var mYousuf = { id: uid(), name: "Yousuf", color: "#e2445c", email: "" };
         var g = { id: uid(), name: "Nexora", color: "#6161ff", collapsed: false };
         var t = {
           id: uid(), groupId: g.id, title: "Website design",
@@ -721,7 +797,11 @@
           var raw = localStorage.getItem(LS_KEY);
           if (raw) {
             var d = JSON.parse(raw);
-            if (d && Array.isArray(d.groups) && Array.isArray(d.members) && Array.isArray(d.tasks)) return d;
+            if (d && Array.isArray(d.groups) && Array.isArray(d.members) && Array.isArray(d.tasks)) {
+              // Migration: members saved before email support have no email field.
+              d.members.forEach(function (m) { if (typeof m.email !== "string") m.email = ""; });
+              return d;
+            }
           }
         } catch (e) { /* fall through to seed */ }
         var s = seedState();
@@ -732,6 +812,86 @@
         try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
       }
       state = loadState();
+
+      /* ---------------- Email notifications ---------------- */
+      var notifications = loadNotifications();
+      function loadNotifications() {
+        try {
+          var raw = localStorage.getItem(NOTIF_KEY);
+          if (raw) {
+            var d = JSON.parse(raw);
+            if (Array.isArray(d)) return d;
+          }
+        } catch (e) { /* fall through to empty */ }
+        return [];
+      }
+      function saveNotifications() {
+        try { localStorage.setItem(NOTIF_KEY, JSON.stringify(notifications)); } catch (e) {}
+      }
+      function fmtTime(iso) {
+        try { return new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); }
+        catch (e) { return iso; }
+      }
+      function notifMailto(n) {
+        var subject = "[Todo] " + n.taskTitle + " — " + n.status;
+        var lines = [
+          "Hi " + n.memberName + ",", "",
+          "Task: " + n.taskTitle,
+          "Status: " + n.status,
+          "Priority: " + n.priority,
+          "Due date: " + (n.due || "No date"),
+          "Group: " + n.groupName, "",
+          "— Team Todo Board"
+        ];
+        return "mailto:" + n.email + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(lines.join("\n"));
+      }
+      function testMailto(m) {
+        var subject = "[Todo] Test email from Team Todo Board";
+        var body = "Hi " + m.name + ",\n\nThis is a test email from the Team Todo Board. If you can read this, notifications will reach you when tasks are assigned to you or their status changes.\n\n— Team Todo Board";
+        return "mailto:" + m.email + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+      }
+      function queueNotification(task, member, type) {
+        if (!member || !member.email) return;
+        var g = groupById(task.groupId);
+        notifications.unshift({
+          id: uid(), taskTitle: task.title, groupName: g ? g.name : "",
+          memberId: member.id, memberName: member.name, email: member.email,
+          type: type, status: task.status, priority: task.priority, due: task.due || "",
+          state: "Queued", createdAt: new Date().toISOString()
+        });
+        saveNotifications();
+        renderNotifications();
+      }
+      function notifyTask(task, type) {
+        var m = task.assigneeId ? memberById(task.assigneeId) : null;
+        if (m) queueNotification(task, m, type);
+      }
+      function renderNotifications() {
+        var list = document.getElementById("notifList");
+        var countEl = document.getElementById("notifCount");
+        var queued = notifications.filter(function (n) { return n.state === "Queued"; }).length;
+        if (queued > 0) { countEl.hidden = false; countEl.textContent = String(queued); }
+        else countEl.hidden = true;
+        if (!notifications.length) {
+          list.innerHTML = '<p class="hint" style="margin:6px 0">No notifications yet — assign a task or change a status and it will appear here.</p>';
+          return;
+        }
+        list.innerHTML = notifications.map(function (n) {
+          var chip = n.state === "Sent"
+            ? '<span class="notif-chip sent">Sent</span>'
+            : '<span class="notif-chip queued">Queued</span>';
+          return '<div class="notif-row">' +
+            '<div class="notif-main">' +
+              '<div class="notif-title">' + esc(n.taskTitle) + '</div>' +
+              '<div class="notif-meta">' + esc(n.type) + ' · ' + esc(n.memberName) + ' (' + esc(n.email) + ') · ' + esc(fmtTime(n.createdAt)) + '</div>' +
+              '<div class="notif-meta">Status: ' + esc(n.status) + ' · Priority: ' + esc(n.priority) + ' · Due: ' + esc(n.due || "No date") + '</div>' +
+            '</div>' +
+            chip +
+            '<a class="btn small primary" href="' + esc(notifMailto(n)) + '" data-send-notif="' + n.id + '">Send email</a>' +
+            '<button type="button" class="icon-btn danger" data-del-notif="' + n.id + '" aria-label="Delete notification">' + TRASH + '</button>' +
+          '</div>';
+        }).join("");
+      }
 
       var filters = { q: "", member: "all", status: "all" };
       var newMemberColor = PALETTE[4];
@@ -757,6 +917,12 @@
       var TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7"/></svg>';
       var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
       var NOTE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v13H9l-4 3z"/></svg>';
+      var MAIL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
+
+      function mailBadge(member) {
+        if (!member || !member.email) return "";
+        return '<span class="mail-badge" title="Email notifications on for ' + esc(member.name) + '">' + MAIL_ICON + '</span>';
+      }
       var OPEN_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 
       function avatarHtml(member, lg) {
@@ -780,7 +946,7 @@
           '<div class="cell cell-status"><button type="button" class="pill" data-action="status-menu" data-task="' + t.id + '" style="background:' + ss.bg + ';color:' + ss.fg + '">' + esc(t.status) + '</button></div>' +
           '<div class="cell cell-priority"><button type="button" class="pill" data-action="priority-menu" data-task="' + t.id + '" style="background:' + ps.bg + ';color:' + ps.fg + '">' + esc(t.priority) + '</button></div>' +
           '<div class="cell cell-assignee"><button type="button" class="assignee-btn" data-action="assignee-menu" data-task="' + t.id + '">' +
-            avatarHtml(m) + '<span class="who' + (m ? "" : " none") + '">' + (m ? esc(m.name) : "Unassigned") + '</span>' +
+            avatarHtml(m) + '<span class="who' + (m ? "" : " none") + '">' + (m ? esc(m.name) : "Unassigned") + '</span>' + mailBadge(m) +
           '</button></div>' +
           '<div class="cell cell-due"><input type="date" class="due-input' + (overdue ? " overdue" : "") + '" data-due-for="' + t.id + '" value="' + esc(t.due || "") + '" aria-label="Due date" /></div>' +
           '<div class="cell cell-open"><button type="button" class="icon-btn" data-action="open-task" data-task="' + t.id + '" aria-label="Open task details">' + OPEN_ICON + '</button></div>' +
@@ -852,6 +1018,9 @@
             return '<div class="member-row">' +
               '<button type="button" class="avatar lg" data-action="member-color" data-member="' + m.id + '" style="background:' + esc(m.color) + ';border:none;cursor:pointer" title="Change colour">' + esc(initials(m.name)) + '</button>' +
               '<input type="text" class="member-name" data-member-name="' + m.id + '" value="' + esc(m.name) + '" aria-label="Member name" />' +
+              '<input type="email" class="member-email" data-member-email="' + m.id + '" value="' + esc(m.email || "") + '" placeholder="Email (optional)" aria-label="Email for ' + esc(m.name) + '" />' +
+              mailBadge(m) +
+              (m.email ? '<a class="btn small" href="' + esc(testMailto(m)) + '">Test email</a>' : '') +
               '<span class="member-tasks">' + count + (count === 1 ? " task" : " tasks") + '</span>' +
               '<button type="button" class="icon-btn danger" data-action="remove-member" data-member="' + m.id + '" aria-label="Remove ' + esc(m.name) + '">' + TRASH + '</button>' +
             '</div>';
@@ -863,7 +1032,7 @@
         }).join("");
       }
 
-      function renderAll() { renderMemberFilter(); renderBoard(); renderTeam(); }
+      function renderAll() { renderMemberFilter(); renderBoard(); renderTeam(); renderNotifications(); }
 
       /* ---------------- Dropdown menu ---------------- */
       var menuEl = document.getElementById("menu");
@@ -912,8 +1081,10 @@
         openMenu(anchor, html);
         menuEl.querySelectorAll("[data-menu='status']").forEach(function (btn) {
           btn.addEventListener("click", function () {
+            var oldStatus = task.status;
             task.status = btn.getAttribute("data-value");
             save(); closeMenu(); renderAll();
+            if (task.status !== oldStatus) notifyTask(task, "Status changed");
           });
         });
       }
@@ -938,8 +1109,10 @@
         openMenu(anchor, html);
         menuEl.querySelectorAll("[data-menu='assignee']").forEach(function (btn) {
           btn.addEventListener("click", function () {
+            var oldAssignee = task.assigneeId;
             task.assigneeId = btn.getAttribute("data-value") || null;
             save(); closeMenu(); renderAll();
+            if (task.assigneeId && task.assigneeId !== oldAssignee) notifyTask(task, "Assigned");
           });
         });
       }
@@ -1011,6 +1184,7 @@
       document.getElementById("taskSave").addEventListener("click", function () {
         var t = taskById(editingTaskId);
         if (!t) { closeTaskModal(); return; }
+        var oldStatus = t.status, oldAssignee = t.assigneeId;
         var title = fTitle.value.trim();
         if (title) t.title = title;
         t.status = fStatus.value;
@@ -1020,6 +1194,8 @@
         t.due = fDue.value || "";
         t.notes = fNotes.value;
         save(); closeTaskModal(); renderAll();
+        if (t.assigneeId && t.assigneeId !== oldAssignee) notifyTask(t, "Assigned");
+        else if (t.status !== oldStatus) notifyTask(t, "Status changed");
       });
       document.getElementById("taskDelete").addEventListener("click", function () {
         var t = taskById(editingTaskId);
@@ -1085,8 +1261,10 @@
         else if (action === "priority-menu" && task) openPriorityMenu(el, task);
         else if (action === "assignee-menu" && task) openAssigneeMenu(el, task);
         else if (action === "toggle-done" && task) {
+          var prevStatus = task.status;
           task.status = task.status === "Done" ? "Not started" : "Done";
           save(); renderAll();
+          if (task.status !== prevStatus) notifyTask(task, "Status changed");
         }
         else if (action === "open-task" && task) openTaskModal(task);
         else if (action === "add-task") {
@@ -1142,6 +1320,21 @@
           if (m && v) { m.name = v; save(); renderAll(); }
           else renderTeam();
         }
+        if (ev.target.classList.contains("member-email")) {
+          var m2 = memberById(ev.target.getAttribute("data-member-email"));
+          var v2 = ev.target.value.trim();
+          var err = document.getElementById("memberError");
+          if (!m2) return;
+          if (!validEmail(v2)) {
+            err.textContent = "That email address doesn't look valid — it wasn't saved.";
+            err.hidden = false;
+            ev.target.value = m2.email || "";
+            return;
+          }
+          err.hidden = true;
+          m2.email = v2;
+          save(); renderAll();
+        }
       });
       document.getElementById("newMemberSwatches").addEventListener("click", function (ev) {
         var el = ev.target.closest("[data-new-color]");
@@ -1151,16 +1344,62 @@
       });
       function addMember() {
         var input = document.getElementById("newMemberName");
+        var emailInput = document.getElementById("newMemberEmail");
+        var err = document.getElementById("addMemberError");
         var name = input.value.trim();
+        var email = emailInput.value.trim();
         if (!name) { input.focus(); return; }
-        state.members.push({ id: uid(), name: name, color: newMemberColor });
+        if (!validEmail(email)) {
+          err.textContent = "That email address doesn't look valid — fix it or leave it blank.";
+          err.hidden = false;
+          emailInput.focus();
+          return;
+        }
+        err.hidden = true;
+        state.members.push({ id: uid(), name: name, color: newMemberColor, email: email });
         input.value = "";
+        emailInput.value = "";
         save(); renderAll();
         input.focus();
       }
       document.getElementById("addMemberBtn").addEventListener("click", addMember);
       document.getElementById("newMemberName").addEventListener("keydown", function (ev) {
         if (ev.key === "Enter") { ev.preventDefault(); addMember(); }
+      });
+      document.getElementById("newMemberEmail").addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") { ev.preventDefault(); addMember(); }
+      });
+
+      /* ---------------- Notifications panel ---------------- */
+      var notifPanel = document.getElementById("notifPanel");
+      var notifToggle = document.getElementById("notifToggle");
+      notifToggle.addEventListener("click", function () {
+        var open = notifPanel.hidden;
+        notifPanel.hidden = !open;
+        notifToggle.setAttribute("aria-expanded", String(open));
+      });
+      document.getElementById("notifList").addEventListener("click", function (ev) {
+        var sendEl = ev.target.closest("[data-send-notif]");
+        if (sendEl) {
+          var n = notifications.find(function (x) { return x.id === sendEl.getAttribute("data-send-notif"); });
+          if (n) { n.state = "Sent"; saveNotifications(); renderNotifications(); }
+          return; /* let the mailto: link open the user's mail app */
+        }
+        var delEl = ev.target.closest("[data-del-notif]");
+        if (delEl) {
+          var id = delEl.getAttribute("data-del-notif");
+          notifications = notifications.filter(function (x) { return x.id !== id; });
+          saveNotifications();
+          renderNotifications();
+        }
+      });
+      document.getElementById("clearNotifsBtn").addEventListener("click", function () {
+        if (!notifications.length) return;
+        askConfirm("Clear all notifications?", "The notification history will be permanently removed.", function () {
+          notifications = [];
+          saveNotifications();
+          renderNotifications();
+        });
       });
 
       /* ---------------- Toolbar ---------------- */
